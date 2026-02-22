@@ -1,0 +1,71 @@
+import streamlit as st
+import openai
+
+# --- CONFIGURATION ---
+# Ideally, store this in environment variables, but for a local app, you can set it here.
+# openai.api_key = "YOUR_OPENAI_API_KEY"
+
+def get_api_key():
+    return st.text_input("Enter OpenAI API Key", type="password")
+
+def rewrite_text(api_key, text):
+    """
+    Sends the text to the AI to be rewritten to sound more human and natural.
+    """
+    client = openai.OpenAI(api_key=api_key)
+    
+    system_prompt = """
+    You are an expert editor. Your goal is to rewrite the provided text to sound 100% human-written.
+    To achieve this, you must:
+    1. Vary sentence length (mix short punchy sentences with long descriptive ones).
+    2. Use conversational tone and natural phrasing.
+    3. Avoid repetitive patterns often found in AI text.
+    4. Use common synonyms but prioritize flow over complexity.
+    5. Add slight imperfections that humans naturally make (e.g., slight variations in flow).
+    
+    Output ONLY the rewritten text. Do not add commentary.
+    """
+
+    try:
+        response = client.chat.completions.create(
+            model="gpt-3.5-turbo", # You can use gpt-4o for better results
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": text}
+            ],
+            temperature=0.7, # Slightly creative to vary output
+        )
+        return response.choices[0].message.content
+    except Exception as e:
+        return f"Error: {e}"
+
+# --- WEB APP UI ---
+st.set_page_config(page_title="AI Text Humanizer", page_icon="🧑‍💻")
+
+st.title("🧑‍💻 AI Text Humanizer")
+st.write("Paste your AI-generated text below to rewrite it and make it sound natural.")
+
+# Input Area
+input_text = st.text_area("Input Text", height=200, placeholder="Paste text here...")
+
+# Sidebar for API Key
+api_key = get_api_key()
+
+# Action Button
+if st.button("Humanize Text"):
+    if not api_key:
+        st.warning("Please enter your OpenAI API Key to proceed.")
+    elif not input_text:
+        st.warning("Please enter some text to rewrite.")
+    else:
+        with st.spinner("Rewriting..."):
+            # Call the function
+            output_text = rewrite_text(api_key, input_text)
+            
+            # Display Results
+            st.success("Done!")
+            st.subheader("Humanized Output:")
+            st.text_area("Result", value=output_text, height=200)
+            
+            # Optional: Show metrics (token count, etc - simplified here)
+            st.caption("Text has been processed to reduce AI detection patterns.")
